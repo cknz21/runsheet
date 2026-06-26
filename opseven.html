@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPSEVEN — Adventure Tour Operations Platform</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --surface: #121e30;
+    --surface2: #1a2840;
+    --border: #1e3350;
+    --accent: #00c9a7;
+    --accent2: #0084ff;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --sidebar: 240px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; overflow: hidden; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: var(--sidebar); background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; height: 100vh; position: fixed; left: 0; top: 0; z-index: 100;
+  }
+  .logo-area {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 38px; height: 38px; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 13px; color: #000; letter-spacing: -0.5px;
+  }
+  .logo-text { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+  .logo-tag { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 1px; }
+
+  nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+  .nav-section { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; padding: 12px 10px 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px;
+    cursor: pointer; font-size: 13.5px; color: var(--muted); transition: all 0.15s; margin-bottom: 1px;
+    position: relative;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(0,201,167,0.12); color: var(--accent); font-weight: 600; }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+  .badge {
+    margin-left: auto; background: var(--danger); color: #fff; border-radius: 10px;
+    font-size: 10px; font-weight: 700; padding: 1px 6px; min-width: 18px; text-align: center;
+  }
+  .badge.warn { background: var(--warn); color: #000; }
+  .badge.ok { background: var(--success); }
+
+  .sidebar-footer {
+    padding: 12px; border-top: 1px solid var(--border);
+  }
+  .user-card { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; }
+  .user-card:hover { background: var(--surface2); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#f59e0b,#ef4444); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .user-info .name { font-size: 13px; font-weight: 600; }
+  .user-info .role { font-size: 11px; color: var(--muted); }
+
+  /* MAIN CONTENT */
+  #main { margin-left: var(--sidebar); flex: 1; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* TOP BAR */
+  #topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
+  }
+  .page-title { font-size: 18px; font-weight: 700; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+  .btn {
+    padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #00deb8; }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .notif-btn { position: relative; cursor: pointer; }
+  .notif-dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; background: var(--danger); border-radius: 50%; border: 2px solid var(--surface); }
+  .weather-pill {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 20px;
+    padding: 5px 12px; font-size: 12px; display: flex; align-items: center; gap: 6px;
+  }
+
+  /* CONTENT */
+  #content { padding: 24px 28px; flex: 1; }
+
+  /* CARDS */
+  .grid { display: grid; gap: 16px; }
+  .grid-4 { grid-template-columns: repeat(4,1fr); }
+  .grid-3 { grid-template-columns: repeat(3,1fr); }
+  .grid-2 { grid-template-columns: repeat(2,1fr); }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px;
+  }
+  .card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-val { font-size: 32px; font-weight: 800; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stat-trend { font-size: 12px; margin-top: 6px; }
+  .up { color: var(--success); }
+  .down { color: var(--danger); }
+
+  /* SECTIONS */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title { font-size: 15px; font-weight: 700; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid rgba(30,51,80,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* STATUS PILLS */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .pill-green { background: rgba(34,197,94,0.15); color: var(--success); }
+  .pill-yellow { background: rgba(245,158,11,0.15); color: var(--warn); }
+  .pill-red { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .pill-blue { background: rgba(0,132,255,0.15); color: var(--accent2); }
+  .pill-teal { background: rgba(0,201,167,0.15); color: var(--accent); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CHECKLIST */
+  .check-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+    background: var(--surface2); border-radius: 8px; margin-bottom: 8px; cursor: pointer;
+    border: 1px solid var(--border); transition: all 0.15s;
+  }
+  .check-item:hover { border-color: var(--accent); }
+  .check-item.checked { border-color: var(--success); background: rgba(34,197,94,0.05); }
+  .check-item.fail { border-color: var(--danger); background: rgba(239,68,68,0.05); }
+  .checkbox {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px;
+    transition: all 0.15s;
+  }
+  .check-item.checked .checkbox { background: var(--success); border-color: var(--success); }
+  .check-item.fail .checkbox { background: var(--danger); border-color: var(--danger); }
+  .check-label { flex: 1; font-size: 13.5px; }
+  .check-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* PROGRESS BAR */
+  .progress-bar { background: var(--surface2); border-radius: 20px; height: 8px; overflow: hidden; margin: 6px 0; }
+  .progress-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.4s; }
+
+  /* JETSKI CARDS */
+  .ski-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 14px;
+  }
+  .ski-icon { font-size: 28px; }
+  .ski-info { flex: 1; }
+  .ski-name { font-weight: 700; font-size: 14px; }
+  .ski-detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .ski-stats { display: flex; gap: 16px; margin-top: 8px; }
+  .ski-stat { font-size: 11px; color: var(--muted); }
+  .ski-stat strong { color: var(--text); font-size: 13px; display: block; }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 24px; }
+  .timeline::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+  .tl-item { position: relative; margin-bottom: 20px; }
+  .tl-dot { position: absolute; left: -21px; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); background: var(--bg); }
+  .tl-time { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .tl-text { font-size: 13px; }
+
+  /* WAIVER */
+  .waiver-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .waiver-avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg,#667eea,#764ba2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .waiver-info { flex: 1; }
+  .waiver-name { font-weight: 600; font-size: 14px; }
+  .waiver-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .waiver-actions { display: flex; gap: 8px; }
+
+  /* TRAINING */
+  .module-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 10px;
+  }
+  .module-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .module-title { font-weight: 600; font-size: 14px; }
+  .module-progress-label { font-size: 12px; color: var(--muted); }
+
+  /* INTEGRATION BADGE */
+  .int-card {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .int-icon { width: 42px; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .int-info { flex: 1; }
+  .int-name { font-weight: 700; font-size: 14px; }
+  .int-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* BOOKING CALENDAR */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; }
+  .cal-day {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px;
+    min-height: 80px; cursor: pointer;
+  }
+  .cal-day:hover { border-color: var(--accent); }
+  .cal-day.today { border-color: var(--accent); background: rgba(0,201,167,0.08); }
+  .cal-day.has-bookings { border-color: var(--accent2); }
+  .cal-num { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .cal-evt { font-size: 10px; background: var(--accent2); color: #fff; border-radius: 4px; padding: 2px 5px; margin-top: 3px; }
+  .cal-evt.warn { background: var(--warn); color: #000; }
+  .cal-header { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-bottom: 6px; }
+  .cal-header div { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 10px 16px; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* ALERT BANNER */
+  .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .alert-warn { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); color: var(--warn); }
+  .alert-success { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: var(--success); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px; max-width: 500px; width: 90%; max-height: 85vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .modal-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-size: 13px; outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  select.form-input { cursor: pointer; }
+
+  /* REPORT CHART (SVG) */
+  .chart-bar { transition: opacity 0.2s; cursor: pointer; }
+  .chart-bar:hover { opacity: 0.8; }
+
+  /* MINI TIMELINE */
+  .tour-slot {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: var(--surface2); border-radius: 8px; margin-bottom: 8px; border-left: 3px solid var(--accent);
+  }
+  .tour-time { font-size: 13px; font-weight: 700; color: var(--accent); min-width: 50px; }
+  .tour-detail { flex: 1; }
+  .tour-name { font-weight: 600; font-size: 13px; }
+  .tour-meta { font-size: 11px; color: var(--muted); }
+  .tour-pax { font-size: 12px; background: var(--surface); border: 1px solid var(--border); padding: 3px 10px; border-radius: 20px; }
+
+  /* Responsive helpers */
+  @media (max-width: 1100px) {
+    .grid-4 { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="logo-area">
+    <div class="logo">
+      <div class="logo-icon">07</div>
+      <div>
+        <div class="logo-text">OPSEVEN</div>
+        <div class="logo-tag">Operations Platform</div>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-section">Operations</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <span class="icon">⚡</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('bookings')">
+      <span class="icon">📅</span> Bookings
+      <span class="badge ok">3</span>
+    </div>
+    <div class="nav-item" onclick="showPage('waivers')">
+      <span class="icon">✍️</span> Waivers
+      <span class="badge warn">5</span>
+    </div>
+
+    <div class="nav-section">Safety</div>
+    <div class="nav-item" onclick="showPage('checklist')">
+      <span class="icon">☑️</span> Pre-Start Checks
+      <span class="badge">!</span>
+    </div>
+    <div class="nav-item" onclick="showPage('maintenance')">
+      <span class="icon">🔧</span> Maintenance
+      <span class="badge">2</span>
+    </div>
+
+    <div class="nav-section">Team</div>
+    <div class="nav-item" onclick="showPage('training')">
+      <span class="icon">🎓</span> Training & Onboarding
+    </div>
+    <div class="nav-item" onclick="showPage('team')">
+      <span class="icon">👥</span> Team
+    </div>
+
+    <div class="nav-section">Business</div>
+    <div class="nav-item" onclick="showPage('reports')">
+      <span class="icon">📊</span> Reports
+    </div>
+    <div class="nav-item" onclick="showPage('settings')">
+      <span class="icon">⚙️</span> Settings & Integrations
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">CK</div>
+      <div class="user-info">
+        <div class="name">Chace K.</div>
+        <div class="role">Owner / Admin</div>
+      </div>
+      <span style="color:var(--muted);font-size:14px">⋮</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main id="main">
+  <header id="topbar">
+    <div>
+      <div class="page-title" id="pageTitle">Dashboard</div>
+      <div class="page-sub" id="pageSub">Thursday 26 June 2026 · Darwin Harbour Operations</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="weather-pill">☀️ 31°C · Wind 12kn E · Harbour: <strong style="color:var(--success);margin-left:4px">GO</strong></div>
+      <button class="btn btn-ghost btn-sm notif-btn" onclick="alert('3 new notifications')">
+        🔔 <span class="notif-dot"></span>
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="openModal('newBookingModal')">+ New Booking</button>
+    </div>
+  </header>
+
+  <div id="content">
+
+    <!-- ======================== DASHBOARD ======================== -->
+    <div class="page active" id="page-dashboard">
+      <div class="alert alert-warn">
+        ⚠️ <strong>Jet Ski #3 (Barramundi)</strong> — Service overdue by 12 hours. Pre-start check flagged. Action required before next tour.
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="grid grid-4" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-title">Today's Bookings</div>
+          <div class="stat-val" style="color:var(--accent)">8</div>
+          <div class="stat-sub">3 tours · 18 pax total</div>
+          <div class="stat-trend up">↑ 2 more than yesterday</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Waivers Signed</div>
+          <div class="stat-val" style="color:var(--accent2)">13 <span style="font-size:16px;color:var(--muted)">/18</span></div>
+          <div class="stat-sub">5 pending — 1st tour in 2h</div>
+          <div class="stat-trend" style="color:var(--warn)">⚠ 5 still outstanding</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fleet Status</div>
+          <div class="stat-val" style="color:var(--warn)">4 <span style="font-size:16px;color:var(--muted)">/5</span></div>
+          <div class="stat-sub">Jet skis operational</div>
+          <div class="stat-trend down">↓ Barramundi — service due</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Today's Revenue</div>
+          <div class="stat-val">$3,240</div>
+          <div class="stat-sub">vs $2,800 target</div>
+          <div class="stat-trend up">↑ 15.7% above target</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-bottom:20px">
+        <!-- TODAY'S TOUR SCHEDULE -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Today's Tour Schedule</div>
+            <span class="pill pill-teal">Live</span>
+          </div>
+          <div class="tour-slot" style="border-left-color:#22c55e">
+            <div class="tour-time">07:30</div>
+            <div class="tour-detail">
+              <div class="tour-name">Sunrise Harbour Explorer</div>
+              <div class="tour-meta">Guide: Jake T. · 4 pax · Waivers ✓</div>
+            </div>
+            <span class="pill pill-green">Complete</span>
+          </div>
+          <div class="tour-slot" style="border-left-color:#0084ff">
+            <div class="tour-time">10:00</div>
+            <div class="tour-detail">
+              <div class="tour-name">Darwin Harbour Classic</div>
+              <div class="tour-meta">Guide: Sarah M. · 6 pax · 5 waivers pending</div>
+            </div>
+            <span class="pill pill-yellow">Pending</span>
+          </div>
+          <div class="tour-slot">
+            <div class="tour-time">13:30</div>
+            <div class="tour-detail">
+              <div class="tour-name">Sunset Mangrove Adventure</div>
+              <div class="tour-meta">Guide: Jake T. · 8 pax · Waivers open</div>
+            </div>
+            <span class="pill pill-blue">Upcoming</span>
+          </div>
+        </div>
+
+        <!-- FLEET STATUS -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">Fleet Status</div>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('maintenance')">Manage →</button>
+          </div>
+          <div class="ski-card">
+            <div class="ski-icon">🛥️</div>
+            <div class="ski-info">
+              <div class="ski-name">JS-01 · Saltwater Sam</div>
+              <div class="ski-detail">Yamaha VX Cruiser · 2023</div>
+              <div class="ski-stats">
+                <div class="ski-stat"><strong>142 hrs</strong>Engine Hours</div>
+                <div class="ski-stat"><strong>Jun 30</strong>Next Service</div>
+              </div>
+            </div>
+            <span class="pill pill-green">Ready</span>
+          </div>
+          <div class="ski-card" style="border-color:var(--danger)">
+            <div class="ski-icon">🛥️</div>
+            <div class="ski-info">
+              <div class="ski-name">JS-03 · Barramundi</div>
+              <div class="ski-detail">Sea-Doo GTX 300 · 2022</div>
+              <div class="ski-stats">
+                <div class="ski-stat"><strong>250 hrs</strong>Engine Hours</div>
+                <div class="ski-stat" style="color:var(--danger)"><strong>Overdue</strong>Service</div>
+              </div>
+            </div>
+            <span class="pill pill-red">Service</span>
+          </div>
+          <div class="ski-card">
+            <div class="ski-icon">🛥️</div>
+            <div class="ski-info">
+              <div class="ski-name">JS-05 · Croc Hunter</div>
+              <div class="ski-detail">Kawasaki Ultra 310 · 2024</div>
+              <div class="ski-stats">
+                <div class="ski-stat"><strong>78 hrs</strong>Engine Hours</div>
+                <div class="ski-stat"><strong>Aug 15</strong>Next Service</div>
+              </div>
+            </div>
+            <span class="pill pill-green">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVITY FEED + QUICK ACTIONS -->
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px">Recent Activity</div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-dot" style="border-color:var(--success)"></div>
+              <div class="tl-time">8:42 AM · Today</div>
+              <div class="tl-text">Jake T. completed pre-start checklist for JS-01 & JS-02</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="border-color:var(--accent2)"></div>
+              <div class="tl-time">8:15 AM · Today</div>
+              <div class="tl-text">New booking: Smith family (6 pax) — 10:00 AM tour via REZDY</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="border-color:var(--warn)"></div>
+              <div class="tl-time">7:55 AM · Today</div>
+              <div class="tl-text">⚠ JS-03 Barramundi flagged — engine hours exceeded 250hr service limit</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-dot" style="border-color:var(--muted)"></div>
+              <div class="tl-time">6:30 PM · Yesterday</div>
+              <div class="tl-text">Sarah M. completed Training Module 3 — Harbour Navigation</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:14px">Quick Actions</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <button class="btn btn-ghost" style="justify-content:center;padding:16px;flex-direction:column;gap:6px;height:auto" onclick="showPage('checklist')">
+              <span style="font-size:24px">☑️</span>
+              <span style="font-size:12px">Pre-Start Check</span>
+            </button>
+            <button class="btn btn-ghost" style="justify-content:center;padding:16px;flex-direction:column;gap:6px;height:auto" onclick="openModal('newWaiverModal')">
+              <span style="font-size:24px">✍️</span>
+              <span style="font-size:12px">Send Waiver</span>
+            </button>
+            <button class="btn btn-ghost" style="justify-content:center;padding:16px;flex-direction:column;gap:6px;height:auto" onclick="openModal('workOrderModal')">
+              <span style="font-size:24px">🔧</span>
+              <span style="font-size:12px">Log Work Order</span>
+            </button>
+            <button class="btn btn-ghost" style="justify-content:center;padding:16px;flex-direction:column;gap:6px;height:auto" onclick="showPage('training')">
+              <span style="font-size:24px">🎓</span>
+              <span style="font-size:12px">Assign Training</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== BOOKINGS ======================== -->
+    <div class="page" id="page-bookings">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tab-cal')">📅 Calendar</div>
+        <div class="tab" onclick="switchTab(this,'tab-list')">≡ List View</div>
+      </div>
+
+      <div id="tab-cal">
+        <div class="alert alert-success">✓ REZDY integration active — bookings sync in real-time. Last sync: 2 minutes ago.</div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="section-header">
+            <div class="section-title">June 2026</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm">◀ Prev</button>
+              <button class="btn btn-ghost btn-sm">Today</button>
+              <button class="btn btn-ghost btn-sm">Next ▶</button>
+            </div>
+          </div>
+          <div class="cal-header">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div class="cal-grid">
+            <div class="cal-day"><div class="cal-num" style="color:var(--muted)">31</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">1</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">2</div><div class="cal-evt">1 tour</div></div>
+            <div class="cal-day"><div class="cal-num">3</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">4</div><div class="cal-evt">3 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">5</div><div class="cal-evt warn">Full</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">6</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day"><div class="cal-num">7</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">8</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day"><div class="cal-num">9</div></div>
+            <div class="cal-day"><div class="cal-num">10</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">11</div><div class="cal-evt">4 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">12</div><div class="cal-evt warn">Full</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">13</div><div class="cal-evt">1 tour</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">14</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day"><div class="cal-num">15</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">16</div><div class="cal-evt">3 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">17</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">18</div><div class="cal-evt">1 tour</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">19</div><div class="cal-evt warn">Full</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">20</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">21</div><div class="cal-evt">3 tours</div></div>
+            <div class="cal-day"><div class="cal-num">22</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">23</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">24</div><div class="cal-evt">1 tour</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">25</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day today"><div class="cal-num">26</div><div class="cal-evt">3 tours</div><div class="cal-evt warn">Today</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">27</div><div class="cal-evt">2 tours</div></div>
+            <div class="cal-day has-bookings"><div class="cal-num">28</div><div class="cal-evt warn">Full</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-list" style="display:none">
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">All Bookings — June 2026</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm">Filter</button>
+              <button class="btn btn-ghost btn-sm">Export CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Booking ID</th><th>Customer</th><th>Tour</th><th>Date & Time</th><th>Pax</th><th>Source</th><th>Waiver</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="color:var(--muted);font-family:monospace">#0023</td>
+                <td><strong>Emma Hartley</strong><br><small style="color:var(--muted)">0412 xxx xxx</small></td>
+                <td>Sunrise Explorer</td>
+                <td>26 Jun · 07:30</td>
+                <td>2</td>
+                <td><span class="pill pill-blue">REZDY</span></td>
+                <td><span class="pill pill-green">✓ Signed</span></td>
+                <td><span class="pill pill-green">Complete</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td style="color:var(--muted);font-family:monospace">#0024</td>
+                <td><strong>Smith Family</strong><br><small style="color:var(--muted)">6 pax group</small></td>
+                <td>Harbour Classic</td>
+                <td>26 Jun · 10:00</td>
+                <td>6</td>
+                <td><span class="pill pill-blue">REZDY</span></td>
+                <td><span class="pill pill-yellow">5 Pending</span></td>
+                <td><span class="pill pill-yellow">Confirmed</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td style="color:var(--muted);font-family:monospace">#0025</td>
+                <td><strong>Marco & Julia</strong><br><small style="color:var(--muted)">Couple</small></td>
+                <td>Sunset Mangrove</td>
+                <td>26 Jun · 13:30</td>
+                <td>2</td>
+                <td><span class="pill pill-teal">Walk-in</span></td>
+                <td><span class="pill pill-yellow">Pending</span></td>
+                <td><span class="pill pill-yellow">Confirmed</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td style="color:var(--muted);font-family:monospace">#0026</td>
+                <td><strong>Tourism NT Group</strong><br><small style="color:var(--muted)">Corporate</small></td>
+                <td>Harbour Classic</td>
+                <td>27 Jun · 09:00</td>
+                <td>10</td>
+                <td><span class="pill pill-blue">REZDY</span></td>
+                <td><span class="pill pill-yellow">0 of 10</span></td>
+                <td><span class="pill pill-blue">Upcoming</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== WAIVERS ======================== -->
+    <div class="page" id="page-waivers">
+      <div class="alert alert-success">✓ Digital waiver system active — customers receive waiver links automatically on booking confirmation via REZDY.</div>
+      <div class="grid grid-2" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-title">Pending Waivers</div>
+          <div class="stat-val" style="color:var(--warn)">5</div>
+          <div class="stat-sub">For today's 10:00 AM tour</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Signed Today</div>
+          <div class="stat-val" style="color:var(--success)">13</div>
+          <div class="stat-sub">Avg sign time: 2.4 mins</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="section-header">
+          <div class="section-title">Pending Waivers — 26 Jun 10:00 AM Tour</div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('newWaiverModal')">Send Reminders</button>
+        </div>
+        <div class="waiver-card" style="border-color:var(--warn)">
+          <div class="waiver-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">JS</div>
+          <div class="waiver-info">
+            <div class="waiver-name">John Smith</div>
+            <div class="waiver-meta">Booking #0024 · Harbour Classic · Sent 8:15 AM</div>
+          </div>
+          <div class="waiver-actions">
+            <button class="btn btn-ghost btn-sm">Resend</button>
+            <span class="pill pill-yellow">Pending</span>
+          </div>
+        </div>
+        <div class="waiver-card" style="border-color:var(--warn)">
+          <div class="waiver-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">MS</div>
+          <div class="waiver-info">
+            <div class="waiver-name">Mary Smith</div>
+            <div class="waiver-meta">Booking #0024 · Harbour Classic · Sent 8:15 AM</div>
+          </div>
+          <div class="waiver-actions">
+            <button class="btn btn-ghost btn-sm">Resend</button>
+            <span class="pill pill-yellow">Pending</span>
+          </div>
+        </div>
+        <div class="waiver-card" style="border-color:var(--warn)">
+          <div class="waiver-avatar" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">TS</div>
+          <div class="waiver-info">
+            <div class="waiver-name">Tom Smith (minor)</div>
+            <div class="waiver-meta">Booking #0024 · Guardian signature required</div>
+          </div>
+          <div class="waiver-actions">
+            <button class="btn btn-ghost btn-sm">Resend</button>
+            <span class="pill pill-red">Minor</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">Signed Waivers Today</div>
+          <button class="btn btn-ghost btn-sm">View Archive</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Tour</th><th>Signed At</th><th>IP / Device</th><th>Guardian</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Emma Hartley</strong></td>
+              <td>Sunrise Explorer 07:30</td>
+              <td>Yesterday 9:42 PM</td>
+              <td>Mobile · Safari</td>
+              <td>—</td>
+              <td><span class="pill pill-green">✓ Valid</span></td>
+            </tr>
+            <tr>
+              <td><strong>Raj Patel</strong></td>
+              <td>Sunrise Explorer 07:30</td>
+              <td>Yesterday 10:15 PM</td>
+              <td>Desktop · Chrome</td>
+              <td>—</td>
+              <td><span class="pill pill-green">✓ Valid</span></td>
+            </tr>
+            <tr>
+              <td><strong>Lena Zhang</strong></td>
+              <td>Harbour Classic 10:00</td>
+              <td>Today 7:30 AM</td>
+              <td>Mobile · Android</td>
+              <td>—</td>
+              <td><span class="pill pill-green">✓ Valid</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ======================== PRE-START CHECKLIST ======================== -->
+    <div class="page" id="page-checklist">
+      <div style="display:flex;gap:16px;margin-bottom:20px;align-items:center">
+        <select class="form-input" style="max-width:200px">
+          <option>JS-01 · Saltwater Sam</option>
+          <option>JS-02 · Coral Queen</option>
+          <option selected>JS-03 · Barramundi</option>
+          <option>JS-04 · Dingo</option>
+          <option>JS-05 · Croc Hunter</option>
+        </select>
+        <select class="form-input" style="max-width:160px">
+          <option>Morning Pre-Start</option>
+          <option>Afternoon Pre-Start</option>
+          <option>End of Day Check</option>
+        </select>
+        <span style="color:var(--muted);font-size:13px">26 Jun 2026 · 09:15 AM</span>
+        <span style="flex:1"></span>
+        <button class="btn btn-primary" onclick="submitChecklist()">Submit Checklist</button>
+      </div>
+
+      <div class="alert alert-warn">⚠ JS-03 Barramundi — This unit has an outstanding service order. Clear before conducting pre-start.</div>
+
+      <div class="grid grid-2">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="section-title" style="margin-bottom:14px">🔋 Engine & Electrical</div>
+            <div class="check-item checked" onclick="toggleCheck(this)">
+              <div class="checkbox">✓</div>
+              <div>
+                <div class="check-label">Engine oil level — OK</div>
+                <div class="check-note">Check dipstick, top up if below MIN line</div>
+              </div>
+            </div>
+            <div class="check-item checked" onclick="toggleCheck(this)">
+              <div class="checkbox">✓</div>
+              <div>
+                <div class="check-label">Fuel level — minimum 3/4 full</div>
+                <div class="check-note">Current: Full</div>
+              </div>
+            </div>
+            <div class="check-item fail" onclick="toggleCheck(this)">
+              <div class="checkbox">✗</div>
+              <div>
+                <div class="check-label">Battery terminals — secure, no corrosion</div>
+                <div class="check-note">⚠ Corrosion noted on negative terminal</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Engine compartment — no water ingress</div>
+                <div class="check-note">Open hood and visually inspect</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Lanyard / kill switch — functional</div>
+                <div class="check-note">Attach and test shutdown</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title" style="margin-bottom:14px">⚓ Hull & Safety Equipment</div>
+            <div class="check-item checked" onclick="toggleCheck(this)">
+              <div class="checkbox">✓</div>
+              <div>
+                <div class="check-label">Hull integrity — no visible damage or cracks</div>
+              </div>
+            </div>
+            <div class="check-item checked" onclick="toggleCheck(this)">
+              <div class="checkbox">✓</div>
+              <div>
+                <div class="check-label">Life jackets — correct quantity, serviceable</div>
+                <div class="check-note">2 adult PFDs required per unit</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Boarding ladder — attached and functional</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Fire extinguisher — present, in-date</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Tow rope — present and secure</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="section-title" style="margin-bottom:14px">🌊 Water & Controls</div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Steering — full range of movement</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Throttle — smooth, returns to idle</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Reverse thrust — operational</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">Bilge pump — clear, operational</div>
+              </div>
+            </div>
+            <div class="check-item" onclick="toggleCheck(this)">
+              <div class="checkbox"></div>
+              <div>
+                <div class="check-label">GPS / navigation lights — on and working</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-title" style="margin-bottom:12px">Checklist Progress</div>
+            <div style="font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between">
+              <span>Items completed</span><span><strong>7</strong> / 15</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:47%"></div></div>
+            <div style="margin-top:16px">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px">ISSUES FLAGGED</div>
+              <div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px;font-size:13px;color:var(--danger)">
+                ⚠ Battery corrosion — JS-03 Barramundi<br>
+                <span style="font-size:11px;color:var(--muted);display:block;margin-top:4px">Logged as maintenance issue. Supervisor notified.</span>
+              </div>
+            </div>
+            <div style="margin-top:14px">
+              <div class="form-label">Notes / Comments</div>
+              <textarea class="form-input" rows="3" placeholder="Add any additional notes for this pre-start check..."></textarea>
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:var(--muted)">
+              ✍ Completed by: Jake Thornton<br>Signature captured digitally on submit
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== MAINTENANCE ======================== -->
+    <div class="page" id="page-maintenance">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'maint-assets')">🛥️ Fleet Assets</div>
+        <div class="tab" onclick="switchTab(this,'maint-orders')">🔧 Work Orders</div>
+        <div class="tab" onclick="switchTab(this,'maint-schedule')">📅 Service Schedule</div>
+      </div>
+
+      <div id="maint-assets">
+        <div class="grid grid-2" style="margin-bottom:16px">
+          <div class="card" onclick="alert('Open JS-01 full asset profile')" style="cursor:pointer">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div><span style="font-size:20px">🛥️</span> <strong>JS-01 · Saltwater Sam</strong></div>
+              <span class="pill pill-green">Operational</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Yamaha VX Cruiser · 2023 · Serial: YM-0023-A</div>
+            <div class="ski-stats" style="gap:20px">
+              <div class="ski-stat"><strong>142 hrs</strong>Engine Hours</div>
+              <div class="ski-stat"><strong>Jun 30</strong>Next 50hr Service</div>
+              <div class="ski-stat"><strong>0</strong>Open Work Orders</div>
+            </div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" style="width:84%;background:var(--success)"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">142/250hrs to major service</div>
+          </div>
+          <div class="card" onclick="alert('Open JS-02 full asset profile')" style="cursor:pointer">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div><span style="font-size:20px">🛥️</span> <strong>JS-02 · Coral Queen</strong></div>
+              <span class="pill pill-green">Operational</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Sea-Doo GTX 170 · 2023 · Serial: SD-0041-B</div>
+            <div class="ski-stats" style="gap:20px">
+              <div class="ski-stat"><strong>198 hrs</strong>Engine Hours</div>
+              <div class="ski-stat"><strong>Jul 10</strong>Next Service</div>
+              <div class="ski-stat"><strong>0</strong>Open Work Orders</div>
+            </div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" style="width:79%;background:var(--warn)"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">198/250hrs to major service</div>
+          </div>
+          <div class="card" onclick="alert('Open JS-03 full asset profile')" style="cursor:pointer;border-color:var(--danger)">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div><span style="font-size:20px">🛥️</span> <strong>JS-03 · Barramundi</strong></div>
+              <span class="pill pill-red">Service Required</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Sea-Doo GTX 300 · 2022 · Serial: SD-0012-C</div>
+            <div class="ski-stats" style="gap:20px">
+              <div class="ski-stat"><strong style="color:var(--danger)">250 hrs</strong>Engine Hours</div>
+              <div class="ski-stat"><strong style="color:var(--danger)">OVERDUE</strong>Service</div>
+              <div class="ski-stat"><strong style="color:var(--danger)">2</strong>Open Work Orders</div>
+            </div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" style="width:100%;background:var(--danger)"></div></div>
+            <div style="font-size:11px;color:var(--danger);margin-top:3px">⚠ 250hr major service OVERDUE — remove from service</div>
+          </div>
+          <div class="card" onclick="alert('Open JS-04 full asset profile')" style="cursor:pointer">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+              <div><span style="font-size:20px">🛥️</span> <strong>JS-04 · Dingo</strong></div>
+              <span class="pill pill-green">Operational</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Kawasaki STX 160 · 2024 · Serial: KW-0088-D</div>
+            <div class="ski-stats" style="gap:20px">
+              <div class="ski-stat"><strong>55 hrs</strong>Engine Hours</div>
+              <div class="ski-stat"><strong>Sep 1</strong>Next Service</div>
+              <div class="ski-stat"><strong>0</strong>Open Work Orders</div>
+            </div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" style="width:22%;background:var(--success)"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">55/250hrs to major service</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('workOrderModal')">+ Log New Work Order</button>
+      </div>
+
+      <div id="maint-orders" style="display:none">
+        <div style="display:flex;justify-content:space-between;margin-bottom:14px">
+          <div class="section-title">Open Work Orders</div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('workOrderModal')">+ New Work Order</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead>
+              <tr><th>WO #</th><th>Asset</th><th>Issue</th><th>Priority</th><th>Assigned</th><th>Created</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family:monospace;color:var(--muted)">#WO-031</td>
+                <td>JS-03 · Barramundi</td>
+                <td>250hr major service — impeller, oil, spark plugs</td>
+                <td><span class="pill pill-red">High</span></td>
+                <td>Darwin Marine</td>
+                <td>Today 7:55 AM</td>
+                <td><span class="pill pill-yellow">In Progress</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td style="font-family:monospace;color:var(--muted)">#WO-032</td>
+                <td>JS-03 · Barramundi</td>
+                <td>Battery corrosion — negative terminal</td>
+                <td><span class="pill pill-yellow">Medium</span></td>
+                <td>Jake T.</td>
+                <td>Today 9:15 AM</td>
+                <td><span class="pill pill-blue">Open</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+              <tr>
+                <td style="font-family:monospace;color:var(--muted)">#WO-028</td>
+                <td>JS-02 · Coral Queen</td>
+                <td>Steering cable — slight stiffness noted</td>
+                <td><span class="pill pill-blue">Low</span></td>
+                <td>Sarah M.</td>
+                <td>24 Jun</td>
+                <td><span class="pill pill-blue">Open</span></td>
+                <td><button class="btn btn-ghost btn-sm">View</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="maint-schedule" style="display:none">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">Upcoming Service Schedule</div>
+          <table>
+            <thead>
+              <tr><th>Asset</th><th>Service Type</th><th>Due Date</th><th>Hours Trigger</th><th>Assigned To</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>JS-03 · Barramundi</td>
+                <td>250hr Major Service</td>
+                <td style="color:var(--danger)">OVERDUE</td>
+                <td>250 hrs</td>
+                <td>Darwin Marine Serv.</td>
+                <td><span class="pill pill-red">Overdue</span></td>
+              </tr>
+              <tr>
+                <td>JS-01 · Saltwater Sam</td>
+                <td>50hr Oil & Filter</td>
+                <td>30 Jun 2026</td>
+                <td>150 hrs</td>
+                <td>Jake T.</td>
+                <td><span class="pill pill-yellow">Due Soon</span></td>
+              </tr>
+              <tr>
+                <td>JS-02 · Coral Queen</td>
+                <td>50hr Oil & Filter</td>
+                <td>10 Jul 2026</td>
+                <td>200 hrs</td>
+                <td>Jake T.</td>
+                <td><span class="pill pill-blue">Scheduled</span></td>
+              </tr>
+              <tr>
+                <td>JS-04 · Dingo</td>
+                <td>50hr Oil & Filter</td>
+                <td>1 Sep 2026</td>
+                <td>100 hrs</td>
+                <td>Jake T.</td>
+                <td><span class="pill pill-green">On Track</span></td>
+              </tr>
+              <tr>
+                <td>All Fleet</td>
+                <td>Annual Safety Inspection</td>
+                <td>1 Jan 2027</td>
+                <td>Annual</td>
+                <td>NT Marine Safety</td>
+                <td><span class="pill pill-green">On Track</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== TRAINING ======================== -->
+    <div class="page" id="page-training">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'train-modules')">📚 Training Modules</div>
+        <div class="tab" onclick="switchTab(this,'train-onboard')">🚀 Onboarding</div>
+        <div class="tab" onclick="switchTab(this,'train-certs')">🏅 Certifications</div>
+      </div>
+
+      <div id="train-modules">
+        <div class="module-card">
+          <div class="module-header">
+            <div>
+              <div class="module-title">Module 1 — Safety & Emergency Procedures</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Required · Est. 45 mins · 12 topics</div>
+            </div>
+            <div style="text-align:right">
+              <div class="module-progress-label">Jake T. · 100%</div>
+              <div class="module-progress-label">Sarah M. · 100%</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="pill pill-teal">MOQ · Water Safety</span>
+            <span class="pill pill-teal">MOQ · First Aid</span>
+            <span class="pill pill-teal">MOQ · Comms Protocol</span>
+            <span class="pill pill-green">Mandatory</span>
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-header">
+            <div>
+              <div class="module-title">Module 2 — Jet Ski Operation & Guest Briefing</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Required · Est. 60 mins · 8 topics</div>
+            </div>
+            <div style="text-align:right">
+              <div class="module-progress-label">Jake T. · 100%</div>
+              <div class="module-progress-label">Sarah M. · 80%</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Team average: 90%</div>
+        </div>
+        <div class="module-card">
+          <div class="module-header">
+            <div>
+              <div class="module-title">Module 3 — Darwin Harbour Navigation & Tour Routes</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Required · Est. 30 mins · 5 topics</div>
+            </div>
+            <div style="text-align:right">
+              <div class="module-progress-label">Jake T. · 100%</div>
+              <div class="module-progress-label">Sarah M. · 100%</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--success)"></div></div>
+          <div style="font-size:12px;color:var(--success);margin-top:4px">✓ All team members certified</div>
+        </div>
+        <div class="module-card">
+          <div class="module-header">
+            <div>
+              <div class="module-title">Module 4 — Customer Service & Upselling</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Optional · Est. 20 mins</div>
+            </div>
+            <div style="text-align:right">
+              <div class="module-progress-label" style="color:var(--muted)">New hire · 0%</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:33%;background:var(--accent2)"></div></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Team average: 33%</div>
+        </div>
+        <div class="module-card">
+          <div class="module-header">
+            <div>
+              <div class="module-title">Module 5 — Equipment Maintenance Basics</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px">Required for senior guides · Est. 90 mins</div>
+            </div>
+            <div style="text-align:right">
+              <div class="module-progress-label">Jake T. · 100%</div>
+              <div class="module-progress-label" style="color:var(--muted)">Sarah M. · 0%</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:50%;background:var(--warn)"></div></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Team average: 50%</div>
+        </div>
+      </div>
+
+      <div id="train-onboard" style="display:none">
+        <div style="display:flex;justify-content:space-between;margin-bottom:14px">
+          <div class="section-title">Onboarding Checklists</div>
+          <button class="btn btn-primary btn-sm">+ Add New Team Member</button>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            <div class="avatar" style="width:44px;height:44px;font-size:16px">JT</div>
+            <div>
+              <div style="font-weight:700">Jake Thornton — Tour Guide</div>
+              <div style="font-size:12px;color:var(--muted)">Start date: 10 Jan 2026 · 100% onboarded</div>
+            </div>
+            <span class="pill pill-green" style="margin-left:auto">✓ Complete</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--success)"></div></div>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            <div class="avatar" style="width:44px;height:44px;font-size:16px;background:linear-gradient(135deg,#ec4899,#8b5cf6)">SM</div>
+            <div>
+              <div style="font-weight:700">Sarah Mitchell — Tour Guide</div>
+              <div style="font-size:12px;color:var(--muted)">Start date: 15 May 2026 · 78% onboarded</div>
+            </div>
+            <span class="pill pill-yellow" style="margin-left:auto">In Progress</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:78%"></div></div>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">Pending: Module 2 completion · NT Marine Safety cert</div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+            <div class="avatar" style="width:44px;height:44px;font-size:16px;background:linear-gradient(135deg,#10b981,#3b82f6)">LN</div>
+            <div>
+              <div style="font-weight:700">Luka Nguyen — New Hire</div>
+              <div style="font-size:12px;color:var(--muted)">Start date: 22 Jun 2026 · 15% onboarded</div>
+            </div>
+            <span class="pill pill-blue" style="margin-left:auto">Day 4</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:15%;background:var(--accent2)"></div></div>
+          <div style="margin-top:12px;font-size:12px;color:var(--muted)">Next: Complete Module 1 safety training</div>
+        </div>
+      </div>
+
+      <div id="train-certs" style="display:none">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">Certifications & Licences</div>
+          <table>
+            <thead>
+              <tr><th>Team Member</th><th>Certification</th><th>Issued</th><th>Expiry</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Jake Thornton</td><td>PWC Licence (NT)</td><td>Jan 2024</td><td>Jan 2029</td><td><span class="pill pill-green">Valid</span></td>
+              </tr>
+              <tr>
+                <td>Jake Thornton</td><td>Marine First Aid</td><td>Mar 2025</td><td>Mar 2027</td><td><span class="pill pill-green">Valid</span></td>
+              </tr>
+              <tr>
+                <td>Jake Thornton</td><td>Coxswain Grade 1</td><td>Jun 2024</td><td>Jun 2029</td><td><span class="pill pill-green">Valid</span></td>
+              </tr>
+              <tr>
+                <td>Sarah Mitchell</td><td>PWC Licence (NT)</td><td>May 2026</td><td>May 2031</td><td><span class="pill pill-green">Valid</span></td>
+              </tr>
+              <tr>
+                <td>Sarah Mitchell</td><td>Marine First Aid</td><td>—</td><td>—</td><td><span class="pill pill-yellow">Pending Enrolment</span></td>
+              </tr>
+              <tr>
+                <td>Luka Nguyen</td><td>PWC Licence (NT)</td><td>—</td><td>—</td><td><span class="pill pill-red">Not Obtained</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== TEAM ======================== -->
+    <div class="page" id="page-team">
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">Team Members</div>
+          <button class="btn btn-primary btn-sm">+ Add Team Member</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Role</th><th>Status</th><th>Tours This Month</th><th>Training</th><th>Last Active</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:30px;height:30px;font-size:11px">CK</div><strong>Chace K.</strong></div></td>
+              <td>Owner / Admin</td>
+              <td><span class="pill pill-green">Active</span></td>
+              <td>—</td>
+              <td>100%</td>
+              <td>Now</td>
+              <td><button class="btn btn-ghost btn-sm">View</button></td>
+            </tr>
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:30px;height:30px;font-size:11px">JT</div><strong>Jake Thornton</strong></div></td>
+              <td>Senior Guide</td>
+              <td><span class="pill pill-green">On Shift</span></td>
+              <td>22</td>
+              <td>100%</td>
+              <td>8:42 AM</td>
+              <td><button class="btn btn-ghost btn-sm">View</button></td>
+            </tr>
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:30px;height:30px;font-size:11px;background:linear-gradient(135deg,#ec4899,#8b5cf6)">SM</div><strong>Sarah Mitchell</strong></div></td>
+              <td>Tour Guide</td>
+              <td><span class="pill pill-blue">Off Duty</span></td>
+              <td>14</td>
+              <td>78%</td>
+              <td>Yesterday 5:30 PM</td>
+              <td><button class="btn btn-ghost btn-sm">View</button></td>
+            </tr>
+            <tr>
+              <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:30px;height:30px;font-size:11px;background:linear-gradient(135deg,#10b981,#3b82f6)">LN</div><strong>Luka Nguyen</strong></div></td>
+              <td>New Hire (Trainee)</td>
+              <td><span class="pill pill-yellow">Training</span></td>
+              <td>0</td>
+              <td>15%</td>
+              <td>Today 7:00 AM</td>
+              <td><button class="btn btn-ghost btn-sm">View</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ======================== REPORTS ======================== -->
+    <div class="page" id="page-reports">
+      <div class="grid grid-4" style="margin-bottom:20px">
+        <div class="card">
+          <div class="card-title">Revenue MTD</div>
+          <div class="stat-val" style="color:var(--accent)">$41,280</div>
+          <div class="stat-trend up">↑ 18% vs last month</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Tours Completed</div>
+          <div class="stat-val">48</div>
+          <div class="stat-trend up">↑ 6 more than May</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pax This Month</div>
+          <div class="stat-val">312</div>
+          <div class="stat-sub">Avg 6.5 per tour</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Waiver Compliance</div>
+          <div class="stat-val" style="color:var(--success)">98.4%</div>
+          <div class="stat-sub">All tours · Jun 2026</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">Monthly Revenue — 2026</div>
+          <button class="btn btn-ghost btn-sm">Export PDF</button>
+        </div>
+        <svg viewBox="0 0 700 200" style="width:100%;height:auto;margin-top:8px">
+          <defs>
+            <linearGradient id="bar-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00c9a7"/>
+              <stop offset="100%" stop-color="#0084ff"/>
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="0" y1="160" x2="700" y2="160" stroke="#1e3350" stroke-width="1"/>
+          <line x1="0" y1="120" x2="700" y2="120" stroke="#1e3350" stroke-width="1"/>
+          <line x1="0" y1="80" x2="700" y2="80" stroke="#1e3350" stroke-width="1"/>
+          <line x1="0" y1="40" x2="700" y2="40" stroke="#1e3350" stroke-width="1"/>
+          <!-- Y labels -->
+          <text x="4" y="163" fill="#64748b" font-size="10">$0</text>
+          <text x="4" y="123" fill="#64748b" font-size="10">$15k</text>
+          <text x="4" y="83" fill="#64748b" font-size="10">$30k</text>
+          <text x="4" y="43" fill="#64748b" font-size="10">$45k</text>
+          <!-- Bars (Jan–Jun) -->
+          <rect class="chart-bar" x="50" y="140" width="40" height="20" rx="4" fill="url(#bar-grad)" opacity="0.6"/>
+          <rect class="chart-bar" x="150" y="130" width="40" height="30" rx="4" fill="url(#bar-grad)" opacity="0.7"/>
+          <rect class="chart-bar" x="250" y="100" width="40" height="60" rx="4" fill="url(#bar-grad)" opacity="0.75"/>
+          <rect class="chart-bar" x="350" y="90" width="40" height="70" rx="4" fill="url(#bar-grad)" opacity="0.8"/>
+          <rect class="chart-bar" x="450" y="75" width="40" height="85" rx="4" fill="url(#bar-grad)" opacity="0.9"/>
+          <rect class="chart-bar" x="550" y="53" width="40" height="107" rx="4" fill="url(#bar-grad)"/>
+          <!-- X Labels -->
+          <text x="70" y="178" text-anchor="middle" fill="#64748b" font-size="11">Jan</text>
+          <text x="170" y="178" text-anchor="middle" fill="#64748b" font-size="11">Feb</text>
+          <text x="270" y="178" text-anchor="middle" fill="#64748b" font-size="11">Mar</text>
+          <text x="370" y="178" text-anchor="middle" fill="#64748b" font-size="11">Apr</text>
+          <text x="470" y="178" text-anchor="middle" fill="#64748b" font-size="11">May</text>
+          <text x="570" y="178" text-anchor="middle" fill="#64748b" font-size="11">Jun</text>
+          <!-- Values -->
+          <text x="70" y="136" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$9.2k</text>
+          <text x="170" y="126" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$12.1k</text>
+          <text x="270" y="96" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$22.4k</text>
+          <text x="370" y="86" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$26.8k</text>
+          <text x="470" y="71" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$34.9k</text>
+          <text x="570" y="49" text-anchor="middle" fill="#00c9a7" font-size="10" font-weight="700">$41.3k</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- ======================== SETTINGS ======================== -->
+    <div class="page" id="page-settings">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'set-int')">🔌 Integrations</div>
+        <div class="tab" onclick="switchTab(this,'set-biz')">🏢 Business Settings</div>
+        <div class="tab" onclick="switchTab(this,'set-billing')">💳 Billing</div>
+      </div>
+
+      <div id="set-int">
+        <div class="alert alert-success">✓ All integrations operational. API health checks passing.</div>
+        <div class="grid grid-2">
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(0,132,255,0.15)">📅</div>
+            <div class="int-info">
+              <div class="int-name">REZDY — Booking System</div>
+              <div class="int-desc">Online bookings sync in real-time. Waivers sent on booking confirmation.</div>
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <span class="pill pill-green">✓ Connected</span>
+                <span style="font-size:11px;color:var(--muted);align-self:center">API v2 · Webhook active</span>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm">Configure</button>
+          </div>
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(0,201,167,0.15)">✍️</div>
+            <div class="int-info">
+              <div class="int-name">Digital Waivers (Built-in)</div>
+              <div class="int-desc">OPSEVEN native waiver engine. No third-party. Links auto-sent via booking.</div>
+              <div style="margin-top:8px;display:flex;gap:8px">
+                <span class="pill pill-teal">Native</span>
+                <span style="font-size:11px;color:var(--muted);align-self:center">Replaces Wherewolf</span>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-sm">Templates</button>
+          </div>
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(245,158,11,0.15)">💬</div>
+            <div class="int-info">
+              <div class="int-name">SMS Notifications</div>
+              <div class="int-desc">Automated waiver reminders, booking confirmations & maintenance alerts.</div>
+              <div style="margin-top:8px"><span class="pill pill-green">✓ Active · Twilio</span></div>
+            </div>
+            <button class="btn btn-ghost btn-sm">Configure</button>
+          </div>
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(239,68,68,0.15)">📧</div>
+            <div class="int-info">
+              <div class="int-name">Email / Mailchimp</div>
+              <div class="int-desc">Post-tour review requests, marketing sequences, booking confirmations.</div>
+              <div style="margin-top:8px"><span class="pill pill-yellow">Not Connected</span></div>
+            </div>
+            <button class="btn btn-primary btn-sm">Connect</button>
+          </div>
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(34,197,94,0.15)">💳</div>
+            <div class="int-info">
+              <div class="int-name">Stripe — Payments</div>
+              <div class="int-desc">Direct payment links, refunds, and revenue reporting.</div>
+              <div style="margin-top:8px"><span class="pill pill-green">✓ Active</span></div>
+            </div>
+            <button class="btn btn-ghost btn-sm">View</button>
+          </div>
+          <div class="int-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px">
+            <div class="int-icon" style="background:rgba(100,116,139,0.15)">🌤️</div>
+            <div class="int-info">
+              <div class="int-name">Bureau of Meteorology</div>
+              <div class="int-desc">Live Darwin weather & harbour conditions shown on dashboard.</div>
+              <div style="margin-top:8px"><span class="pill pill-green">✓ Active</span></div>
+            </div>
+            <button class="btn btn-ghost btn-sm">Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="set-biz" style="display:none">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:16px">Business Profile</div>
+          <div class="grid grid-2">
+            <div class="form-group">
+              <label class="form-label">Business Name</label>
+              <input class="form-input" value="00SEVEN Jetski Adventures">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Location</label>
+              <input class="form-input" value="Darwin Harbour, NT 0800">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Email</label>
+              <input class="form-input" value="info@00sevenjetskit.com.au">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Phone</label>
+              <input class="form-input" value="(08) 8900 0007">
+            </div>
+            <div class="form-group">
+              <label class="form-label">ABN</label>
+              <input class="form-input" value="12 345 678 900">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tourism Licence No.</label>
+              <input class="form-input" value="NT-TL-2024-0007">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:8px">Save Changes</button>
+        </div>
+      </div>
+
+      <div id="set-billing" style="display:none">
+        <div class="card" style="max-width:500px">
+          <div class="section-title" style="margin-bottom:16px">Subscription — OPSEVEN Pro</div>
+          <div style="background:linear-gradient(135deg,rgba(0,201,167,0.1),rgba(0,132,255,0.1));border:1px solid rgba(0,201,167,0.3);border-radius:10px;padding:20px;margin-bottom:16px">
+            <div style="font-size:28px;font-weight:800">$149 <span style="font-size:16px;font-weight:400;color:var(--muted)">/ month</span></div>
+            <div style="font-size:13px;color:var(--muted);margin-top:4px">All modules included · Up to 10 team members · Unlimited tours</div>
+            <div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;font-size:13px">
+              <div>✓ Bookings (REZDY integration)</div>
+              <div>✓ Digital Waivers (unlimited)</div>
+              <div>✓ Maintenance & Work Orders</div>
+              <div>✓ Pre-Start Checklists</div>
+              <div>✓ Team Training & Onboarding</div>
+              <div>✓ Reports & Analytics</div>
+              <div>✓ SMS Notifications (1,000/mo included)</div>
+            </div>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Next billing: 1 July 2026 · Card: •••• 4242</div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-ghost btn-sm">Update Payment</button>
+            <button class="btn btn-ghost btn-sm" style="color:var(--danger)">Cancel Plan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="newBookingModal">
+  <div class="modal">
+    <div class="modal-title">New Booking</div>
+    <div class="modal-sub">Add a manual booking · REZDY bookings sync automatically</div>
+    <div class="form-group">
+      <label class="form-label">Customer Name</label>
+      <input class="form-input" placeholder="Full name">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Phone / Email</label>
+      <input class="form-input" placeholder="Contact details">
+    </div>
+    <div class="grid grid-2" style="gap:12px">
+      <div class="form-group">
+        <label class="form-label">Tour</label>
+        <select class="form-input">
+          <option>Sunrise Harbour Explorer</option>
+          <option>Darwin Harbour Classic</option>
+          <option>Sunset Mangrove Adventure</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pax</label>
+        <input class="form-input" type="number" value="2" min="1" max="10">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date & Time</label>
+      <input class="form-input" type="datetime-local">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal('newBookingModal');alert('Booking created! Waiver links sent automatically.')">Create & Send Waiver</button>
+      <button class="btn btn-ghost" onclick="closeModal('newBookingModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="newWaiverModal">
+  <div class="modal">
+    <div class="modal-title">Send Waiver Link</div>
+    <div class="modal-sub">Send a digital waiver to a customer via SMS or email</div>
+    <div class="form-group">
+      <label class="form-label">Customer Name</label>
+      <input class="form-input" placeholder="Full name">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Send Via</label>
+      <select class="form-input">
+        <option>SMS (mobile number)</option>
+        <option>Email</option>
+        <option>Both</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mobile / Email</label>
+      <input class="form-input" placeholder="0412 xxx xxx">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Link to Booking</label>
+      <select class="form-input">
+        <option>#0024 — Smith Family 10:00 AM</option>
+        <option>#0025 — Marco & Julia 1:30 PM</option>
+        <option>Standalone waiver</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal('newWaiverModal');alert('Waiver link sent via SMS!')">Send Waiver</button>
+      <button class="btn btn-ghost" onclick="closeModal('newWaiverModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="workOrderModal">
+  <div class="modal">
+    <div class="modal-title">Log Work Order</div>
+    <div class="modal-sub">Create a maintenance task for a fleet asset</div>
+    <div class="form-group">
+      <label class="form-label">Asset</label>
+      <select class="form-input">
+        <option>JS-01 · Saltwater Sam</option>
+        <option>JS-02 · Coral Queen</option>
+        <option selected>JS-03 · Barramundi</option>
+        <option>JS-04 · Dingo</option>
+        <option>JS-05 · Croc Hunter</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Issue Description</label>
+      <textarea class="form-input" rows="3" placeholder="Describe the issue or required maintenance..."></textarea>
+    </div>
+    <div class="grid grid-2" style="gap:12px">
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-input">
+          <option>High — Remove from service</option>
+          <option>Medium — Fix before next tour</option>
+          <option>Low — Schedule when possible</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign To</label>
+        <select class="form-input">
+          <option>Jake Thornton</option>
+          <option>Darwin Marine Services</option>
+          <option>Unassigned</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-primary" style="flex:1" onclick="closeModal('workOrderModal');alert('Work order #WO-033 created and assigned.')">Create Work Order</button>
+      <button class="btn btn-ghost" onclick="closeModal('workOrderModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const pages = {
+    dashboard: { title: 'Dashboard', sub: 'Thursday 26 June 2026 · Darwin Harbour Operations' },
+    bookings: { title: 'Bookings', sub: 'Manage tours and customer reservations' },
+    waivers: { title: 'Digital Waivers', sub: 'Customer liability waivers and signatures' },
+    checklist: { title: 'Pre-Start Checklists', sub: 'Daily safety checks for all fleet assets' },
+    maintenance: { title: 'Maintenance', sub: 'Fleet assets, work orders and service schedule' },
+    training: { title: 'Training & Onboarding', sub: 'Team training modules and certifications' },
+    team: { title: 'Team', sub: 'Staff management and access control' },
+    reports: { title: 'Reports & Analytics', sub: 'Revenue, bookings and operational metrics' },
+    settings: { title: 'Settings & Integrations', sub: 'Business profile, integrations and billing' }
+  };
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) {
+        n.classList.add('active');
+      }
+    });
+    document.getElementById('pageTitle').textContent = pages[id].title;
+    document.getElementById('pageSub').textContent = pages[id].sub;
+  }
+
+  function switchTab(el, targetId) {
+    const tabs = el.closest('.tabs');
+    tabs.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const parent = tabs.nextElementSibling || tabs.parentElement;
+    const allTargets = document.querySelectorAll(`#${targetId}, #${targetId}`);
+    // Hide all sibling tab panels
+    let sibling = tabs.nextElementSibling;
+    while (sibling) {
+      sibling.style.display = 'none';
+      sibling = sibling.nextElementSibling;
+    }
+    document.getElementById(targetId).style.display = 'block';
+  }
+
+  function toggleCheck(el) {
+    if (el.classList.contains('checked')) {
+      el.classList.remove('checked');
+      el.classList.add('fail');
+      el.querySelector('.checkbox').textContent = '✗';
+    } else if (el.classList.contains('fail')) {
+      el.classList.remove('fail');
+      el.querySelector('.checkbox').textContent = '';
+    } else {
+      el.classList.add('checked');
+      el.querySelector('.checkbox').textContent = '✓';
+    }
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', function(e) {
+      if (e.target === m) m.classList.remove('open');
+    });
+  });
+
+  function submitChecklist() {
+    const checked = document.querySelectorAll('#page-checklist .check-item.checked').length;
+    const fail = document.querySelectorAll('#page-checklist .check-item.fail').length;
+    const total = document.querySelectorAll('#page-checklist .check-item').length;
+    if (fail > 0) {
+      alert(`⚠️ Checklist submitted with ${fail} FAILED item(s) and ${checked} passed.\n\nWork orders auto-created for failed items. Supervisor notified.`);
+    } else {
+      alert(`✓ Pre-start checklist complete! ${checked}/${total} items passed.\n\nRecord saved — JS-03 cleared for this shift.`);
+    }
+  }
+</script>
+</body>
+</html>
